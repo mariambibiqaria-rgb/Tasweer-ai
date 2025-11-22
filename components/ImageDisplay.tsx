@@ -1,5 +1,5 @@
-import React from 'react';
-import { Download, Share2, RefreshCw, Maximize2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Download, RefreshCw, Maximize2, Check } from 'lucide-react';
 import { GeneratedImage } from '../types';
 
 interface ImageDisplayProps {
@@ -9,14 +9,27 @@ interface ImageDisplayProps {
 }
 
 const ImageDisplay: React.FC<ImageDisplayProps> = ({ image, isLoading, onRegenerate }) => {
-  const handleDownload = () => {
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const handleDownload = async () => {
     if (!image) return;
-    const link = document.createElement('a');
-    link.href = image.url;
-    link.download = `tasveer-ai-${image.id}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    
+    setIsDownloading(true);
+    
+    try {
+      const link = document.createElement('a');
+      link.href = image.url;
+      link.download = `tasveer-ai-${image.id}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Reset icon after 2 seconds
+      setTimeout(() => setIsDownloading(false), 2000);
+    } catch (e) {
+      console.error("Download failed", e);
+      setIsDownloading(false);
+    }
   };
 
   if (isLoading) {
@@ -64,7 +77,7 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ image, isLoading, onRegener
           />
         </div>
 
-        {/* Overlay Actions */}
+        {/* Overlay Actions (Desktop) */}
         <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex justify-between items-end z-20">
           <div className="flex-1 mr-4">
             <p className="text-white text-sm font-medium line-clamp-2 drop-shadow-md">{image.prompt}</p>
@@ -72,11 +85,19 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ image, isLoading, onRegener
           <div className="flex gap-2">
              <button 
               onClick={handleDownload}
-              className="p-3 bg-white text-slate-900 rounded-xl hover:bg-indigo-50 transition-colors shadow-lg flex items-center gap-2 font-semibold"
+              className={`
+                p-3 rounded-xl transition-all shadow-lg flex items-center gap-2 font-semibold
+                ${isDownloading 
+                  ? 'bg-green-500 text-white' 
+                  : 'bg-white text-slate-900 hover:bg-indigo-50'
+                }
+              `}
               title="Download Image"
             >
-              <Download size={18} />
-              <span className="hidden sm:inline">Save</span>
+              {isDownloading ? <Check size={18} /> : <Download size={18} />}
+              <span className="hidden sm:inline">
+                {isDownloading ? 'Downloaded' : 'Download'}
+              </span>
             </button>
           </div>
         </div>
@@ -86,13 +107,21 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ image, isLoading, onRegener
       <div className="flex justify-end gap-3 sm:hidden">
          <button 
           onClick={handleDownload}
-          className="flex-1 py-3 px-4 bg-indigo-600 text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-indigo-700"
+          className={`
+            flex-1 py-3 px-4 rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors
+            ${isDownloading
+              ? 'bg-green-600 text-white'
+              : 'bg-indigo-600 text-white hover:bg-indigo-700'
+            }
+          `}
         >
-          <Download size={18} /> Save
+          {isDownloading ? <Check size={18} /> : <Download size={18} />} 
+          {isDownloading ? 'Downloaded' : 'Download'}
         </button>
         <button 
           onClick={onRegenerate}
           className="py-3 px-4 bg-slate-800 text-slate-200 rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-slate-700"
+          title="Regenerate"
         >
            <RefreshCw size={18} />
         </button>
